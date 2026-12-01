@@ -580,7 +580,7 @@ if(searchClear)searchClear.onclick=()=>{if(searchInput)searchInput.value='';rend
 const viewBtn=document.getElementById('viewBtn');if(viewBtn)viewBtn.onclick=()=>{currentView=currentView==='grid'?'list':currentView==='list'?'compact':'grid';applyView();renderGrid(false);};
 const settingsBtn=document.getElementById('settingsBtn');if(settingsBtn)settingsBtn.onclick=()=>openSettings();
 const settingsBack=document.getElementById('settingsBackBtn');if(settingsBack)settingsBack.onclick=()=>closeSettings();
-const logoTap=document.getElementById('logoTap');if(logoTap)logoTap.onclick=()=>{location.href='https://bdtvlivego.pages.dev';};
+const logoTap=document.getElementById('logoTap');if(logoTap)logoTap.onclick=()=>{location.href='https://bdtvlive.pages.dev';};
 const feat=document.getElementById('featured');if(feat)feat.onclick=()=>{if(CFG.featUrl)location.href='player.html?url='+encodeURIComponent(CFG.featUrl)+'&name='+encodeURIComponent(CFG.featName||'Featured')+'&fs=1';};
 const tpClose=document.getElementById('telePopupCloseX');if(tpClose)tpClose.onclick=()=>document.getElementById('telePopup').classList.remove('open');
 const tpLater=document.getElementById('telePopupLater');if(tpLater)tpLater.onclick=()=>{document.getElementById('telePopup').classList.remove('open');try{localStorage.setItem('bdtvlive_tele_closed',String(Date.now()))}catch(e){}};
