@@ -1,5 +1,5 @@
 (function(){try{if(!document.getElementById('rsliveDisplayFont')){var l=document.createElement('link');l.id='rsliveDisplayFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';document.head.appendChild(l);}}catch(e){}})();
-/* RsLive Go v96 FINAL - About Logo = Install Logo + Admin In-App + Sports_data.json Auto Matches */
+/* BDTVLIVE v96 FINAL - About Logo = Install Logo + Admin In-App + Sports_data.json Auto Matches */
 (function(){try{if(window.top!==window.self){document.documentElement.innerHTML='';location.replace("about:blank");return;}}catch(e){location.replace("about:blank");return;}
 document.addEventListener('contextmenu',e=>{e.preventDefault();return false},true);
 document.addEventListener('copy',e=>e.preventDefault(),true);
@@ -319,16 +319,16 @@ body.view-compact .card p{font-size:11.5px;text-align:center;-webkit-line-clamp:
 <div class="set-row" id="aboutRow"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="1" fill="#fff" stroke="none"/></svg></div><span>About</span><span class="arrow">›</span></div>
 </div></div>
 <div id="aboutOverlay"><div class="about-head"><button class="set-back" id="aboutBackBtn"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h2>About</h2></div><div class="about-body"><div class="about-logo"><img id="aboutLogoImg" src=""></div><h1>RsLive <span>Go</span></h1><div class="ver">Version 1.0</div><div class="about-info"><b>Developed By : RsLive Team</b><span>App : RsLive Go</span><span>Dhaka, Bangladesh</span></div><div class="about-thanks"><b>Thanks for using RsLive Go.</b><p>Join Telegram for updates & support.</p></div><button class="about-btn" id="aboutTeleBtn">Join our Telegram</button><button class="about-btn" id="aboutShareBtn">Share this app</button><div class="about-copy">© 2026 RsLive Go. All rights reserved.</div></div></div>
-<a class="tele" id="teleBtn" href="https://t.me/RsLiveGo" target="_blank" rel="noopener"></a>
+<a class="tele" id="teleBtn" href="https://t.me/bdtvlive" target="_blank" rel="noopener"></a>
 <nav id="bottomNav"><button class="bnav active" id="navEvents" onclick="switchTab('events')"><span class="b-ico"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 6H5a3 3 0 003 5M16 6h3a3 3 0 01-3 5"/><path d="M12 13v4M8 20h8M10 17h4"/></svg></span><span class="b-txt">Events</span></button><button class="bnav" id="navHome" onclick="switchTab('home')"><span class="b-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="b-txt">Home</span></button><button class="bnav" id="navCategory" onclick="switchTab('category')"><span class="b-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="b-txt">Categories</span></button></nav>
 `;
 const ABOUT_LOGO_URL='https://i.postimg.cc/nzmk1p7T/file-00000000183482118a868b3e0f08e510.png';
 const ADMIN_PANEL_URL='https://rsgoadmin.bestiptv-pro.workers.dev/';
-const SITE_URL='https://rslivego.pages.dev';
-const DEFAULT={siteName:'RsLive Go',tagline:'LIVE TV • BANGLADESH',telegram:'https://t.me/RsLiveGo',searchPh:'Search Channel...',proxyUrl:'',notice:'',showNotice:false,featName:'',featUrl:'',featDrm:'',featLicense:'',featKeyId:'',featKey:'',featToken:'',showFeat:false,playlists:[],quality:'auto',themeColor:'#FF7A00',bgColor:'#0A0F0D',heroTitle:'',heroSub:'',showHero:false,showLiveSec:true,showChanSec:true,adsOn:false,adImg:'',adLink:'',telePopup:true,popupTitle:'Telegram এ জয়েন করো',popupBtn:'Join Now →',waterMark:true,waterText:'RsLive Go'};
+const SITE_URL='https://bdtvlive.pages.dev';
+const DEFAULT={siteName:'BDTVLIVE',tagline:'LIVE TV • BANGLADESH',telegram:'https://t.me/bdtvlive',searchPh:'Search Channel...',proxyUrl:'',notice:'',showNotice:false,featName:'',featUrl:'',featDrm:'',featLicense:'',featKeyId:'',featKey:'',featToken:'',showFeat:false,playlists:[],quality:'auto',themeColor:'#FF7A00',bgColor:'#0A0F0D',heroTitle:'',heroSub:'',showHero:false,showLiveSec:true,showChanSec:true,adsOn:false,adImg:'',adLink:'',telePopup:true,popupTitle:'Telegram এ জয়েন করো',popupBtn:'Join Now →',waterMark:true,waterText:'RsLive Go'};
 const DEFAULT_CAT_LOGO='https://cdn-icons-png.flaticon.com/512/1179/1179069.png';
 const PROXY_BASE_FALLBACK='https://api.allorigins.win/raw?url=';
-const CONFIG_URL='https://raw.githubusercontent.com/rsbd80/RsLive-Go/main/data/config.json';
+const CONFIG_URL='https://raw.githubusercontent.com/mangoliv/rriptv/main/data/config.json';
 const SPORTS_DATA_URL='https://raw.githubusercontent.com/sm-monirulislam/Upcoming-and-Live-Sports-Data/refs/heads/main/Sports_data.json';
 let _cloudLoaded=false,_cloudPromise=null;
 async function fetchWithTimeout(url,ms=9000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r}catch(e){clearTimeout(t);throw e}}
