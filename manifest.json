@@ -1,0 +1,70 @@
+{
+  "name": "BDTVLIVE",
+  "short_name": "BDTVLIVE",
+  "description": "BDTVLIVE - Live TV, Sports & Events - Bangladesh",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0F0D",
+  "theme_color": "#0A0F0D",
+  "lang": "bn",
+  "dir": "ltr",
+  "categories": ["entertainment", "sports", "news"],
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
+  },
+  "icons": [
+    {
+      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Events",
+      "short_name": "Events",
+      "description": "Live & Upcoming Matches",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "All TV Channels",
+      "short_name": "All TV",
+      "description": "All Live TV Channels",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
