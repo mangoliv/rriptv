@@ -21,19 +21,19 @@
   },
   "icons": [
     {
-      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "src": "https://i.postimg.cc/VkL1nvbv/testbdtvlive.jpg",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "src": "https://i.postimg.cc/VkL1nvbv/testbdtvlive.jpg",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+      "src": "https://i.postimg.cc/VkL1nvbv/testbdtvlive.jpg",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -60,7 +60,7 @@
       "url": "./index.html",
       "icons": [
         {
-          "src": "https://i.postimg.cc/bJQ17GyN/20261123-224246.png",
+          "src": "https://i.postimg.cc/VkL1nvbv/testbdtvlive.jpg",
           "sizes": "192x192",
           "type": "image/png"
         }
