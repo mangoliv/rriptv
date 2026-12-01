@@ -1,4 +1,4 @@
-# RS Live Go
+# RRIPTV
 
 A lightweight static website for live TV channels and live/upcoming sports matches. The project starts with empty JSON data files because no M3U playlist has been supplied.
 
