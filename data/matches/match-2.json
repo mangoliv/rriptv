@@ -1,0 +1,18 @@
+{
+  "name": "Sri Lanka A vs Pakistan A",
+  "matchType": "Cricket | Asia Cup | Final",
+  "status": "upcoming",
+  "startTime": "2026-11-29T16:00:00+06:00",
+  "endTime": "2026-11-29T24:00:00+06:00",
+  "teamA": "Sri Lanka A",
+  "teamB": "Pakistan A",
+  "teamALogo": "https://flagcdn.com/lk.svg",
+  "teamBLogo": "https://flagcdn.com/pk.svg",
+  "streams": [
+    {
+      "name": "Live Stream 1",
+      "url": "https://stream-through-spark.lovable.app/api/proxy?u=http%3A%2F%2Flive.ftpbdlive.com%3A8080%2Flive%2FFTPBD-LIVETV%2FFTPBD-2026%2F12.m3u8",
+      "show": true
+    }
+  ]
+}
