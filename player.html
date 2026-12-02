@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="origin-when-cross-origin">
 <title>BDTVLIVE - Player</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/shaka-player.compiled.js"></script>
@@ -163,8 +163,7 @@ video::-webkit-media-controls{display:none!important}
 @media(min-width:900px){
   .footer-section{padding:0 16px}
 }
-.ad-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;overflow:visible;display:none}
-.ad-wrap.show{display:block}
+.ad-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;overflow:visible;display:block}
 .ad-label{font-size:9px;letter-spacing:2.6px;color:var(--muted);text-align:center;margin-bottom:8px;font-family:monospace}
 .ad-box{border-radius:12px;overflow:visible;background:#05070A;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:96px;width:100%;padding:8px}
 .ad-box img{display:block;max-width:100%;max-height:110px;width:auto;object-fit:contain}
@@ -272,9 +271,9 @@ video::-webkit-media-controls{display:none!important}
   </div>
 </div>
 
-<!-- ADVERTISEMENT RIGHT ABOVE FOOTER -->
+<!-- DIRECT ADVERTISEMENT RIGHT ABOVE FOOTER -->
 <div class="footer-section" id="footerSection">
-  <div class="ad-wrap" id="bottomAdWrap">
+  <div class="ad-wrap show" id="bottomAdWrap">
     <div class="ad-label">ADVERTISEMENT</div>
     <div class="ad-box" id="bottomAdBox">
       <div id="container-2a4bea8b0ff3b1a3093380dc1ed6d58f"></div>
@@ -291,8 +290,30 @@ const MAX_AUTO_HIDE_SEC = 15;
 const DEFAULT_AUTO_HIDE_SEC = 5;
 const FAILOVER_SEC = 25;
 
-const DEFAULT_BOTTOM_AD_CODE = `<script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/2a4bea8b0ff3b1a3093380dc1ed6d58f"><\/script>
-<div id="container-2a4bea8b0ff3b1a3093380dc1ed6d58f"></div>`;
+/* DIRECT AD LINKS / SCRIPTS (Works directly even without config.json) */
+const DIRECT_PREROLL_AD = {
+  enabled: true,
+  duration: 15,
+  scriptUrl: 'https://czernik.org/22/28df999e1071c82357d4e7fa376334f5',
+  code: `<script>
+    atOptions = {
+      'key' : '28df999e1071c82357d4e7fa376334f5',
+      'format' : 'iframe',
+      'height' : 90,
+      'width' : 728,
+      'params' : {}
+    };
+  <\/script>
+  <script data-cfasync="false" src="https://czernik.org/22/28df999e1071c82357d4e7fa376334f5"><\/script>`
+};
+
+const DIRECT_BOTTOM_AD = {
+  enabled: true,
+  scriptUrl: 'https://czernik.org/21/2a4bea8b0ff3b1a3093380dc1ed6d58f',
+  containerId: 'container-2a4bea8b0ff3b1a3093380dc1ed6d58f',
+  code: `<script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/2a4bea8b0ff3b1a3093380dc1ed6d58f"><\/script>
+  <div id="container-2a4bea8b0ff3b1a3093380dc1ed6d58f"></div>`
+};
 
 function cleanParam(v){
   try{ v = decodeURIComponent(v || ''); }catch(e){}
@@ -333,52 +354,6 @@ function applyThemeFromConfig(cfg){
 }
 applyThemeFromConfig(SITE_CFG);
 
-function extractBottomAdCode(cfg){
-  const c = (cfg && typeof cfg === 'object') ? cfg : {};
-  const adv = (c.advertisement && typeof c.advertisement === 'object') ? c.advertisement : {};
-  const adsObj = (c.ads && typeof c.ads === 'object') ? c.ads : {};
-
-  const candidates = [
-    typeof c.advertisement === 'string' ? c.advertisement : '',
-    adv.code, adv.script, adv.html, adv.bannerCode, adv.scriptCode,
-    c.advertisementCode, c.adCode, c.bannerCode, c.adScript,
-    adsObj.code, adsObj.script, adsObj.html,
-    DEFAULT_BOTTOM_AD_CODE
-  ];
-
-  for(const val of candidates){
-    if(typeof val === 'string' && val.trim()) return val.trim();
-  }
-  return DEFAULT_BOTTOM_AD_CODE;
-}
-
-function extractPrerollAdCode(cfg){
-  const c = (cfg && typeof cfg === 'object') ? cfg : {};
-  const pAd = (c.playerAd && typeof c.playerAd === 'object') ? c.playerAd : {};
-  const candidates = [
-    pAd.code, pAd.script, pAd.html,
-    c.playerAdCode, c.prerollCode, c.prerollAdCode
-  ];
-  for(const val of candidates){
-    if(typeof val === 'string' && val.trim()) return val.trim();
-  }
-  return '';
-}
-
-function isBottomAdEnabled(cfg){
-  const c = (cfg && typeof cfg === 'object') ? cfg : {};
-  const adv = (c.advertisement && typeof c.advertisement === 'object') ? c.advertisement : {};
-  const adsObj = (c.ads && typeof c.ads === 'object') ? c.ads : {};
-
-  if(adv.enabled !== undefined) return !!adv.enabled;
-  if(adv.on !== undefined) return !!adv.on;
-  if(c.adsOn !== undefined) return !!c.adsOn;
-  if(c.advertisementOn !== undefined) return !!c.advertisementOn;
-  if(adsObj.enabled !== undefined) return !!adsObj.enabled;
-  return true;
-}
-
-/* Ensures non-script container elements exist in DOM BEFORE executing external ad scripts */
 function mountScriptSnippetIntoContainer(container, rawCode){
   if(!container) return;
   container.innerHTML = '';
@@ -405,46 +380,41 @@ function mountScriptSnippetIntoContainer(container, rawCode){
   });
 }
 
-let lastMountedBottomKey = '';
-function applyBottomAdFromConfig(cfg){
+let bottomAdInitialized = false;
+function mountDirectBottomAd(){
   const wrap = document.getElementById('bottomAdWrap');
   const box = document.getElementById('bottomAdBox');
   if(!wrap || !box) return;
 
-  const enabled = isBottomAdEnabled(cfg);
-  const adScriptCode = extractBottomAdCode(cfg);
+  const cfgAdv = (SITE_CFG && typeof SITE_CFG.advertisement === 'object') ? SITE_CFG.advertisement : {};
+  const enabled = cfgAdv.enabled !== undefined ? !!cfgAdv.enabled : DIRECT_BOTTOM_AD.enabled;
+  const code = (cfgAdv.code && String(cfgAdv.code).trim()) ? String(cfgAdv.code).trim() : DIRECT_BOTTOM_AD.code;
 
   if(!enabled){
     wrap.classList.remove('show');
     box.innerHTML = '';
-    lastMountedBottomKey = 'OFF';
     return;
   }
 
   wrap.classList.add('show');
-  const key = 'ON:' + adScriptCode;
-  if(lastMountedBottomKey !== key || !box.children.length){
-    lastMountedBottomKey = key;
-    mountScriptSnippetIntoContainer(box, adScriptCode);
+  if(!bottomAdInitialized){
+    bottomAdInitialized = true;
+    mountScriptSnippetIntoContainer(box, code);
   }
 }
 
 async function fetchLatestConfig(){
   try{
     const res = await fetch(CONFIG_URL + '?t=' + Date.now(), { cache:'no-store' });
-    if(!res.ok){
-      applyBottomAdFromConfig(SITE_CFG);
-      return SITE_CFG;
+    if(res.ok){
+      const data = await res.json();
+      if(data && typeof data === 'object'){
+        SITE_CFG = { ...(SITE_CFG || {}), ...data };
+        applyThemeFromConfig(SITE_CFG);
+      }
     }
-    const data = await res.json();
-    if(data && typeof data === 'object'){
-      SITE_CFG = { ...(SITE_CFG || {}), ...data };
-      applyThemeFromConfig(SITE_CFG);
-      applyBottomAdFromConfig(SITE_CFG);
-    }
-  }catch(e){
-    applyBottomAdFromConfig(SITE_CFG);
-  }
+  }catch(e){}
+  mountDirectBottomAd();
   return SITE_CFG;
 }
 
@@ -454,20 +424,18 @@ function getPrerollSettings(){
   const qOn = cleanParam(urlParams.get('preroll') || '');
   const qSec = cleanParam(urlParams.get('adSec') || urlParams.get('prerollSec') || '');
 
-  const customCode = extractPrerollAdCode(cfg);
+  const code = (pAd.code && String(pAd.code).trim()) ? String(pAd.code).trim() : DIRECT_PREROLL_AD.code;
 
   let enabled;
   if(qOn === '0' || qOn === 'false') enabled = false;
   else if(qOn === '1' || qOn === 'true') enabled = true;
   else if(pAd.enabled !== undefined) enabled = !!pAd.enabled;
-  else if(cfg.playerAdEnabled !== undefined) enabled = !!cfg.playerAdEnabled;
-  else if(cfg.prerollOn !== undefined) enabled = !!cfg.prerollOn;
-  else enabled = !!customCode;
+  else enabled = DIRECT_PREROLL_AD.enabled;
 
-  const rawDur = qSec || pAd.duration || cfg.playerAdDuration || pAd.seconds || cfg.playerAdSeconds || cfg.prerollDuration || 15;
+  const rawDur = qSec || pAd.duration || pAd.seconds || DIRECT_PREROLL_AD.duration || 15;
   const duration = Math.min(300, Math.max(1, parseInt(rawDur, 10) || 15));
 
-  return { enabled: !!(enabled && customCode), duration, customCode };
+  return { enabled: !!(enabled && code), duration, customCode: code };
 }
 
 function getReturnPageUrl(){
@@ -1279,7 +1247,7 @@ async function initStreamEngine(){
 async function startPlayer(){
   destroyExistingInstances();
   clearFailoverTimer();
-  applyBottomAdFromConfig(SITE_CFG);
+  mountDirectBottomAd();
   if(!streamSource){
     showState(`<div class="state-content">${brandBlock()}<div class="glyph">⚠</div><p class="title">No stream URL provided</p><button class="retry-btn" onclick="location.reload()">Retry ↻</button></div>`);
     return;
