@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="referrer" content="origin-when-cross-origin">
+<title>BDTVLIVE - Player</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.16.2/dist/shaka-player.compiled.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090C10;--surface:#11161F;--card:#161D28;--card-2:#1C2533;
+  --border:rgba(255,255,255,0.09);--border-strong:rgba(255,255,255,0.18);
+  --accent:#FF7A00;--accent-soft:rgba(255,122,0,0.16);
+  --text:#F3F6FA;--dim:#9AA6B8;--muted:#6E7A8C;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans','Hind Siliguri',system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{-webkit-user-select:none;user-select:none}
+
+.topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(180deg,rgba(15,21,31,0.95),rgba(9,12,16,0.92));backdrop-filter:blur(16px);border-bottom:1px solid var(--border-strong);box-shadow:0 8px 24px rgba(0,0,0,0.45);min-width:0}
+.top-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand{cursor:pointer;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);transition:border-color .2s ease,background .2s ease}
+.brand:hover{background:rgba(255,255,255,0.06);border-color:var(--border-strong)}
+.brand-mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#ff9a3c);color:#080B0E;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;box-shadow:0 4px 12px rgba(255,122,0,0.35)}
+.brand-text{line-height:1;white-space:nowrap}
+.brand-text .pg{font-family:'Outfit',sans-serif;font-size:18px;font-weight:900;line-height:1;letter-spacing:0.3px}
+.brand-text .pg i{font-style:normal;color:var(--accent)}
+.brand-text .tag{font-size:7.5px;letter-spacing:1.8px;color:var(--dim);font-weight:700;margin-top:2.5px;text-transform:uppercase}
+.divider{width:1px;height:26px;background:var(--border-strong);flex-shrink:0}
+.ch-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:2px 4px}
+#chName{font-weight:800;font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+#chSub{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;display:flex;align-items:center;gap:4px}
+#chSub b{color:#7CE8A8;font-weight:700}
+.top-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.live-pill{flex-shrink:0;display:flex;align-items:center;gap:6px;background:rgba(255,59,48,0.16);border:1px solid rgba(255,59,48,0.38);color:#ff948e;font-size:9.5px;font-weight:800;letter-spacing:1.1px;padding:6px 11px;border-radius:999px;box-shadow:0 0 14px rgba(255,59,48,0.12)}
+.live-pill i{width:6px;height:6px;background:#ff3b30;border-radius:50%;animation:pulseDot 1.5s infinite}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(255,59,48,.75)}70%{box-shadow:0 0 0 7px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.drm-badge{display:none;flex-shrink:0;background:var(--accent-soft);border:1px solid rgba(255,122,0,.45);color:var(--accent);font-size:8.5px;font-weight:800;letter-spacing:1px;padding:6px 9px;border-radius:999px}
+.drm-badge.show{display:inline-flex;align-items:center}
+
+.main-layout{width:100%;display:block}
+.player-col{width:100%}
+#player-wrapper{position:relative;width:calc(100% - 20px);margin:10px auto 0;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:16px;border:1px solid var(--border-strong);touch-action:manipulation;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+#player{position:absolute;inset:0;width:100%!important;height:100%!important}
+#player video{width:100%!important;height:100%!important;object-fit:contain!important;background:#000}
+#player-wrapper:fullscreen,#player-wrapper.ios-pseudo-fs{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;margin:0!important;aspect-ratio:auto!important;border-radius:0!important;border:none!important;z-index:9999!important}
+video::-webkit-media-controls{display:none!important}
+#watermark{position:absolute;bottom:12px;right:14px;z-index:60;color:rgba(255,255,255,.65);font-size:11px;font-weight:400;letter-spacing:2.4px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.85);display:none}
+#watermark.show{display:block}
+
+/* SPONSOR PREROLL AD */
+#prerollAd{position:absolute;inset:0;z-index:95;background:radial-gradient(circle at 50% 40%,var(--accent-soft),transparent 65%),#070A0F;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center}
+#prerollAd.show{display:flex;animation:fadeInAd .22s ease}
+@keyframes fadeInAd{from{opacity:0}to{opacity:1}}
+.ad-card{width:100%;max-width:760px;max-height:94%;overflow-y:auto;background:rgba(22,29,40,.98);border:1px solid var(--border-strong);border-radius:16px;padding:12px 14px;box-shadow:0 18px 45px rgba(0,0,0,.7)}
+.ad-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ad-tag{font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(255,122,0,.35);padding:4px 9px;border-radius:999px}
+.ad-timer{font-family:monospace;font-size:11px;font-weight:800;color:#fff;background:var(--card-2);border:1px solid var(--border-strong);padding:4px 10px;border-radius:999px}
+.ad-stage{width:100%;min-height:110px;border-radius:12px;overflow:auto;border:1px solid var(--border);background:#05070A;display:flex;align-items:center;justify-content:center;padding:6px}
+.ad-slot-holder{width:100%;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ad-progress-wrap{width:100%;height:4px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden;margin-top:8px}
+.ad-progress-bar{height:100%;width:100%;background:var(--accent);transition:width .95s linear}
+.ad-actions{display:flex;align-items:center;justify-content:center;margin-top:9px}
+.ad-lock-note{font-size:10.5px;font-weight:700;color:var(--dim);padding:8px 12px;border-radius:10px;background:var(--card-2);border:1px solid var(--border);white-space:nowrap}
+
+/* LOADER */
+#loader{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,var(--accent-soft),transparent 62%),#090D12;display:flex;justify-content:center;align-items:center;flex-direction:column;z-index:99;pointer-events:none;padding:12px;transition:opacity .25s ease,visibility .25s ease}
+#loader.hide-now{opacity:0!important;visibility:hidden!important}
+.tuner{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;max-width:380px}
+.loader-ring-wrap{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center}
+.loader-ring{position:absolute;width:52px;height:52px;border-radius:50%;border:2.5px solid rgba(255,255,255,.12);border-top-color:var(--accent);animation:loaderSpin .85s linear infinite}
+.loader-play-core{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(255,122,0,.45);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:10px;padding-left:2px}
+@keyframes loaderSpin{to{transform:rotate(360deg)}}
+.brand-name{font-family:'Outfit',sans-serif;font-size:14px;font-weight:900;letter-spacing:1px}
+.brand-name i{font-style:normal;color:var(--accent)}
+.status-line{font-family:monospace;font-size:9px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}
+.state-content{text-align:center;z-index:100;padding:12px 20px;pointer-events:auto;display:flex;flex-direction:column;align-items:center;max-width:380px}
+.state-content .glyph{font-size:24px;color:#ff6b6b;margin-bottom:6px}
+.state-content p.title{font-size:12px;font-weight:700}
+.state-content p.sub{font-family:monospace;font-size:9.5px;color:var(--dim);margin-top:5px}
+.retry-btn{margin-top:10px;padding:8px 18px;font-weight:800;font-size:11px;color:#080B0E;background:var(--accent);border:none;border-radius:999px;cursor:pointer}
+
+/* CONTROLS */
+#controls{position:absolute;bottom:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:8px;padding:14px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.9),transparent);opacity:0;transition:opacity .25s ease,visibility .25s ease;visibility:hidden}
+#player-wrapper.show-controls #controls{opacity:1;visibility:visible}
+#controls button{background:rgba(28,37,51,.9)!important;border:1px solid var(--border-strong)!important;color:#fff!important;width:40px!important;height:40px!important;border-radius:50%;font-size:13px!important;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#controls .ctrl-ico{width:19px!important;height:19px!important;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#seek{-webkit-appearance:none;appearance:none;flex:1;height:5px;background:rgba(255,255,255,.26);border-radius:999px;outline:none;min-width:0}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent)}
+#time-label{font-family:monospace;font-size:10.5px;font-weight:800;color:var(--accent)!important;white-space:nowrap;background:rgba(28,37,51,.9)!important;border:1px solid var(--border-strong)!important;padding:5px 10px;border-radius:10px}
+#lowBadge{display:none;font-size:8px;font-weight:800;color:#080B0E;background:var(--accent);padding:3px 6px;border-radius:999px}
+#qualityMenu{position:absolute;bottom:58px;right:12px;z-index:80;display:none;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;padding:6px;width:176px;max-height:220px;overflow-y:auto}
+#qualityMenu.show{display:block}
+#player-wrapper:not(.show-controls) #qualityMenu{display:none!important}
+#qualityMenu button{width:100%!important;height:32px!important;border-radius:9px!important;padding:5px 10px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:2px!important;background:transparent!important;border:1px solid transparent!important;color:#fff!important;cursor:pointer;font-size:12px}
+#qualityMenu button.sel{background:var(--card-2)!important;border:1px solid var(--border-strong)!important}
+#qualityMenu button.sel .q-main{color:var(--accent);font-weight:700}
+
+/* SUGGEST & SERVERS */
+.suggest{display:block;margin:16px 0 0;width:100%;overflow:hidden}
+.suggest-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 10px}
+.suggest-head h3{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest-head h3 .suggest-ico{width:22px;height:22px;min-width:22px;background:var(--card);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px}
+.suggest-head a{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:6px;color:var(--text);text-decoration:none}
+.suggest-head a .arrow-ico{width:24px;height:24px;min-width:24px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.suggest-head a .arrow-ico svg{width:11px;height:11px;fill:none;stroke:#080B0E;stroke-width:2.5;stroke-linecap:round}
+.suggest-grid{display:flex;gap:9px;overflow-x:auto;padding:4px 12px 10px;scrollbar-width:none;align-items:stretch}
+.suggest-grid::-webkit-scrollbar{display:none}
+.sug-card{flex:0 0 112px;width:112px;height:86px;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;flex-shrink:0}
+.sug-card.active{border-color:var(--accent)!important;background:var(--accent-soft)!important}
+.sug-logo-wrap{width:100%;height:50px;background:#fff;display:flex;align-items:center;justify-content:center;padding:5px}
+.sug-logo-wrap img{width:100%;height:100%;object-fit:contain}
+.sug-txt{flex:1;display:flex;align-items:center;justify-content:center;padding:4px 6px}
+.sug-txt p{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;width:100%}
+.sug-txt small,.sug-play{display:none}
+
+.suggest-grid.server-mode{gap:10px}
+.srv-card{flex:0 0 148px;min-width:148px;height:68px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.srv-card.active{background:var(--accent-soft);border-color:var(--accent)}
+.srv-meta{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.srv-top{display:flex;align-items:center;gap:6px}
+.srv-title{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.srv-card.active .srv-title{color:var(--accent)}
+.srv-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.srv-card.active .srv-dot{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.8)}
+.srv-sub{font-size:10px;font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv-card.active .srv-sub{color:var(--text)}
+.srv-badge{width:28px;height:28px;border-radius:9px;background:var(--card-2);border:1px solid var(--border);color:var(--dim);font-size:11px;display:flex;align-items:center;justify-content:center}
+.srv-card.active .srv-badge{background:var(--accent);border-color:var(--accent);color:#080B0E;font-weight:900}
+.sug-skel{flex:0 0 112px;width:112px;height:86px;border-radius:12px;background:var(--card);border:1px solid var(--border)}
+
+@media(max-width:520px){
+  .topbar{padding:9px 10px;gap:7px}
+  .brand{padding:4px 8px 4px 5px;gap:6px}
+  .brand-mark{width:24px;height:24px;font-size:10px;border-radius:8px}
+  .brand-text .pg{font-size:15px}
+  .brand-text .tag{font-size:6.5px;letter-spacing:1.2px}
+  .divider{height:22px}
+  #chName{font-size:12px}
+  #chSub{font-size:9px}
+  .live-pill{padding:5px 8px;font-size:8.5px;gap:5px}
+}
+
+@media(min-width:900px){
+  .main-layout{display:flex;gap:16px;align-items:flex-start;padding:0 16px;max-width:1500px;margin:0 auto}
+  .player-col{flex:1;min-width:0}
+  #player-wrapper{width:100%;margin:12px 0 0}
+  .suggest{width:360px;flex-shrink:0;margin:12px 0 0;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px 12px 10px;position:sticky;top:64px;max-height:calc(100vh - 82px);display:flex;flex-direction:column;overflow:hidden}
+  .suggest-grid{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:0 2px 10px;gap:8px;flex:1}
+  .sug-card{flex:none!important;width:100%!important;height:64px!important;flex-direction:row!important;align-items:center!important;gap:10px;padding:8px 10px!important}
+  .sug-logo-wrap{width:48px!important;height:48px!important;min-width:48px;border-radius:10px!important;padding:4px!important}
+  .sug-txt{flex:1!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;padding:0!important}
+  .sug-txt p{font-size:13.5px!important;text-align:left!important}
+  .sug-txt small{display:block!important;font-size:10px;color:var(--accent);font-weight:700;margin-top:2px}
+  .sug-play{display:flex!important;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(255,122,0,.35);color:var(--accent);font-size:11px}
+  .suggest-grid.server-mode .srv-card{flex:none!important;width:100%!important;height:60px!important;padding:10px 14px!important}
+  .sug-skel{flex:none;width:100%;height:64px}
+}
+
+.footer-section{max-width:1500px;margin:18px auto 26px;padding:0 12px}
+@media(min-width:900px){
+  .footer-section{padding:0 16px}
+}
+.ad-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;overflow:visible;display:block}
+.ad-label{font-size:9px;letter-spacing:2.6px;color:var(--muted);text-align:center;margin-bottom:8px;font-family:monospace}
+.ad-box{border-radius:12px;overflow:visible;background:#05070A;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:110px;width:100%;padding:8px}
+.ad-box iframe,.ad-box img{max-width:100%!important}
+.site-footer{margin-top:12px}
+.ad-note{text-align:center;font-size:11.5px;color:var(--dim)}
+.ad-note b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="top-left">
+    <div class="brand" onclick="goHome()">
+      <div class="brand-mark">▶</div>
+      <div class="brand-text">
+        <div class="pg">BDTV <i>LIVE</i></div>
+        <div class="tag">LIVE TV • BANGLADESH</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="ch-info">
+      <div id="chName">BDTVLIVE</div>
+      <div id="chSub">● <b>Now Playing</b> • HD Live</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="drm-badge" id="drmBadge">DRM</div>
+    <div class="live-pill"><i></i> LIVE</div>
+  </div>
+</div>
+
+<div class="main-layout">
+  <div class="player-col">
+    <div id="player-wrapper">
+      <div id="loader">
+        <div class="tuner">
+          <div class="loader-ring-wrap">
+            <div class="loader-ring"></div>
+            <div class="loader-play-core">▶</div>
+          </div>
+          <div class="brand-name"><b>BDTV</b> <i>LIVE</i></div>
+          <div class="status-line" id="status-line">LOADING</div>
+        </div>
+      </div>
+
+      <!-- 1. SPONSOR ADS (28df999e1071c82357d4e7fa376334f5) -->
+      <div id="prerollAd">
+        <div class="ad-card">
+          <div class="ad-top">
+            <span class="ad-tag" id="adStatusTag">SPONSOR ADS</span>
+            <span class="ad-timer" id="prerollTimer">10s</span>
+          </div>
+          <div class="ad-stage">
+            <div class="ad-slot-holder" id="adSlotHolder"></div>
+          </div>
+          <div class="ad-progress-wrap">
+            <div class="ad-progress-bar" id="prerollBar" style="width:100%"></div>
+          </div>
+          <div class="ad-actions">
+            <span class="ad-lock-note" id="prerollLockText">Channel in 10s</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="player"></div>
+      <div id="watermark">BDTVLIVE</div>
+      <div id="qualityMenu">
+        <div style="font-size:9px;letter-spacing:1.5px;padding:4px 6px 6px;color:var(--dim);font-weight:700">QUALITY</div>
+        <div id="qList"></div>
+      </div>
+      <div id="controls">
+        <button id="muteBtn" aria-label="Mute">
+          <svg class="ctrl-ico" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line id="muteLine1" x1="23" y1="9" x2="17" y2="15" style="display:none"/>
+            <line id="muteLine2" x1="17" y1="9" x2="23" y2="15" style="display:none"/>
+            <path id="muteWave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          </svg>
+        </button>
+        <button id="playBtn" aria-label="Play/Pause">▶</button>
+        <input type="range" id="seek" value="0" min="0" max="100" aria-label="Seek">
+        <span id="lowBadge">LOW</span>
+        <span id="time-label">LIVE</span>
+        <button id="settingsBtn" aria-label="Quality">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff">
+            <rect x="2" y="16" width="3.5" height="6" rx="1"/>
+            <rect x="7" y="12" width="3.5" height="10" rx="1"/>
+            <rect x="12" y="8" width="3.5" height="14" rx="1"/>
+            <rect x="17" y="4" width="3.5" height="18" rx="1"/>
+          </svg>
+        </button>
+        <button id="fsBtn" aria-label="Fullscreen">⛶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="suggest" id="suggestBox">
+    <div class="suggest-head">
+      <h3><span class="suggest-ico">●</span><span id="suggestTitle">More Channels</span></h3>
+      <a id="viewAllLink" href="index.html#home">
+        <span class="arrow-ico"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+        View All
+      </a>
+    </div>
+    <div class="suggest-grid" id="suggestGrid">
+      <div class="sug-skel"></div><div class="sug-skel"></div><div class="sug-skel"></div><div class="sug-skel"></div><div class="sug-skel"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. FOOTER TOP ADVERTISEMENT (2a4bea8b0ff3b1a3093380dc1ed6d58f) -->
+<div class="footer-section" id="footerSection">
+  <div class="ad-wrap show" id="bottomAdWrap">
+    <div class="ad-label">ADVERTISEMENT</div>
+    <div class="ad-box" id="bottomAdBox">
+      <div id="container-2a4bea8b0ff3b1a3093380dc1ed6d58f"></div>
+      <script async="async" data-cfasync="false" fetchpriority="high" src="https://czernik.org/21/2a4bea8b0ff3b1a3093380dc1ed6d58f"></script>
+    </div>
+  </div>
+  <footer class="site-footer" id="siteFooter">
+    <div class="ad-note">You are watching <b id="chName2">BDTVLIVE</b> • Need help? Join Telegram</div>
+  </footer>
+</div>
+
+<script>
+const DEFAULT_LOGO = 'https://cdn-icons-png.flaticon.com/512/1179/1179069.png';
+const MIN_AUTO_HIDE_SEC = 5;
+const MAX_AUTO_HIDE_SEC = 15;
+const DEFAULT_AUTO_HIDE_SEC = 5;
+const FAILOVER_SEC = 25;
+
+/* SPONSOR PREROLL AD CONFIG */
+const SPONSOR_AD_CONFIG = {
+  enabled: true,
+  duration: 10,
+  key: '28df999e1071c82357d4e7fa376334f5',
+  src: 'https://czernik.org/22/28df999e1071c82357d4e7fa376334f5'
+};
+
+function cleanParam(v){
+  try{ v = decodeURIComponent(v || ''); }catch(e){}
+  if(!v || v.indexOf('${') !== -1 || v.indexOf('encodeURI') !== -1 || v.indexOf('undefined') !== -1) return '';
+  return v;
+}
+
+const urlParams = new URLSearchParams(window.location.search);
+let streamSource = cleanParam(urlParams.get('url') || '');
+let chNameParam = cleanParam(urlParams.get('name') || '');
+const srcParam = cleanParam(urlParams.get('src') || '');
+const groupParam = cleanParam(urlParams.get('group') || '');
+const fromParam = cleanParam(urlParams.get('from') || urlParams.get('back') || urlParams.get('return') || urlParams.get('page') || '');
+
+function clampAutoHideSec(val){
+  const n = parseInt(val, 10);
+  if(!Number.isFinite(n)) return DEFAULT_AUTO_HIDE_SEC;
+  return Math.min(MAX_AUTO_HIDE_SEC, Math.max(MIN_AUTO_HIDE_SEC, n));
+}
+
+function getControlsAutoHideMs(){
+  const qHide = cleanParam(urlParams.get('ctrlSec') || '');
+  return clampAutoHideSec(qHide || DEFAULT_AUTO_HIDE_SEC) * 1000;
+}
+
+function mountSponsorPrerollAd(holder, onDone){
+  if(!holder){ if(typeof onDone === 'function') onDone(); return; }
+  holder.innerHTML = '';
+
+  const isMobile = window.innerWidth < 768;
+  const optScript = document.createElement('script');
+  optScript.type = 'text/javascript';
+  optScript.text = `
+    atOptions = {
+      'key' : '${SPONSOR_AD_CONFIG.key}',
+      'format' : 'iframe',
+      'height' : ${isMobile ? 50 : 90},
+      'width' : ${isMobile ? 320 : 728},
+      'params' : {}
+    };
+  `;
+
+  const adScript = document.createElement('script');
+  adScript.type = 'text/javascript';
+  adScript.setAttribute('data-cfasync', 'false');
+  adScript.src = SPONSOR_AD_CONFIG.src;
+
+  holder.appendChild(optScript);
+  holder.appendChild(adScript);
+
+  setTimeout(() => {
+    if(typeof onDone === 'function') onDone();
+  }, 400);
+}
+
+function getPrerollSettings(){
+  const qOn = cleanParam(urlParams.get('preroll') || '');
+  const qSec = cleanParam(urlParams.get('adSec') || urlParams.get('prerollSec') || '');
+
+  let enabled = SPONSOR_AD_CONFIG.enabled;
+  if(qOn === '0' || qOn === 'false') enabled = false;
+  else if(qOn === '1' || qOn === 'true') enabled = true;
+
+  const duration = Math.min(300, Math.max(1, parseInt(qSec || SPONSOR_AD_CONFIG.duration, 10) || 10));
+  return { enabled, duration };
+}
+
+function getReturnPageUrl(){
+  if(fromParam){
+    if(/^https?:\/\//i.test(fromParam)){
+      try{
+        const u = new URL(fromParam);
+        if(u.origin === window.location.origin) return u.pathname + u.search + u.hash;
+      }catch(e){}
+    }
+    return fromParam;
+  }
+  if(document.referrer){
+    try{
+      const ref = new URL(document.referrer);
+      if(ref.origin === window.location.origin && !/player\.html/i.test(ref.pathname)){
+        return ref.pathname + ref.search + ref.hash;
+      }
+    }catch(e){}
+  }
+  const s = (srcParam || '').toLowerCase().trim();
+  if(s === 'live sports' || s === 'sports') return 'index.html#events';
+  return 'index.html#home';
+}
+document.getElementById('viewAllLink').href = getReturnPageUrl();
+
+function goHome(){
+  if(window.history.length > 1 && document.referrer){
+    try{
+      const ref = new URL(document.referrer);
+      if(ref.origin === window.location.origin && !/player\.html/i.test(ref.pathname)){
+        window.history.back();
+        return;
+      }
+    }catch(e){}
+  }
+  window.location.href = getReturnPageUrl();
+}
+
+function parseHeadersParam(raw){
+  if(!raw) return {};
+  raw = raw.trim();
+  try{
+    if(raw.startsWith('{')) return JSON.parse(raw);
+    const out = {};
+    raw.split(/[|&]/).forEach(p => {
+      const idx = p.indexOf(':') !== -1 ? p.indexOf(':') : p.indexOf('=');
+      if(idx > 0){
+        const k = p.slice(0, idx).trim();
+        const val = p.slice(idx + 1).trim();
+        if(k && val) out[k] = val;
+      }
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+
+function parseDrmData(){
+  const raw = cleanParam(urlParams.get('drmData') || urlParams.get('drmdata') || urlParams.get('drm_json') || '');
+  if(!raw) return null;
+  try{ return JSON.parse(raw); }catch(e){ return null; }
+}
+
+function hexToB64Url(hex){
+  hex = String(hex || '').trim().toLowerCase().replace(/-/g, '').replace(/\s/g, '');
+  if(/^[A-Za-z0-9_-]{22}$/.test(hex) && !/^[0-9a-f]{32}$/.test(hex)) return hex;
+  if(hex.length !== 32) return hex;
+  let bin = '';
+  for(let i = 0; i < hex.length; i += 2) bin += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const PROXIES = [
+  "https://stream-through-spark.lovable.app/api/proxy?u=",
+  "https://api.allorigins.win/raw?url=",
+  "https://api.codetabs.com/v1/proxy?quest=",
+  "https://corsproxy.io/?url="
+];
+
+let DRM_TYPE = (cleanParam(urlParams.get('drm') || urlParams.get('drm_type') || urlParams.get('drmType') || '') || '').toLowerCase();
+let DRM_LICENSE = cleanParam(urlParams.get('license') || urlParams.get('license_url') || urlParams.get('licenseUrl') || urlParams.get('licenseURL') || '');
+let DRM_KEYID = cleanParam(urlParams.get('keyId') || urlParams.get('keyid') || urlParams.get('kid') || urlParams.get('KID') || '');
+let DRM_KEY = cleanParam(urlParams.get('key') || urlParams.get('k') || urlParams.get('KEY') || '');
+let DRM_TOKEN = cleanParam(urlParams.get('token') || urlParams.get('auth') || urlParams.get('authorization') || '');
+let DRM_HEADERS_RAW = cleanParam(urlParams.get('headers') || urlParams.get('header') || '');
+let DRM_HEADERS = parseHeadersParam(DRM_HEADERS_RAW);
+
+try{
+  const _dd = parseDrmData();
+  if(_dd){
+    if(_dd.license && !DRM_LICENSE) DRM_LICENSE = String(_dd.license);
+    if(_dd.token && !DRM_TOKEN) DRM_TOKEN = String(_dd.token);
+    if(_dd.keyId || _dd.kid){ DRM_KEYID = String(_dd.keyId || _dd.kid); }
+    if(_dd.key || _dd.k){ DRM_KEY = String(_dd.key || _dd.k); }
+    if(_dd.clearKeys){ Object.keys(_dd.clearKeys).forEach(k => { DRM_KEYID = k; DRM_KEY = _dd.clearKeys[k]; }); }
+    if(_dd.headers){ Object.assign(DRM_HEADERS, _dd.headers); }
+    if(_dd.type && !DRM_TYPE) DRM_TYPE = String(_dd.type).toLowerCase();
+  }
+}catch(e){}
+
+if(DRM_KEYID && DRM_KEYID.indexOf(':') !== -1 && !DRM_KEY){
+  const _p = DRM_KEYID.split(':'); DRM_KEYID = _p[0]; DRM_KEY = _p[1];
+}
+if(DRM_LICENSE && DRM_LICENSE.indexOf(':') !== -1 && !DRM_KEY && /^[0-9a-fA-F]{32}:[0-9a-fA-F]{32}$/.test(DRM_LICENSE.trim())){
+  const _lp = DRM_LICENSE.trim().split(':'); DRM_KEYID = _lp[0]; DRM_KEY = _lp[1]; DRM_LICENSE = '';
+}
+if(DRM_KEYID && DRM_KEY){ DRM_TYPE = 'clearkey'; DRM_LICENSE = ''; }
+if(!DRM_TYPE){
+  if(DRM_KEYID && DRM_KEY) DRM_TYPE = 'clearkey';
+  else if(DRM_LICENSE) DRM_TYPE = 'widevine';
+}
+
+function isDRM(){ return !!(DRM_TYPE || DRM_LICENSE || DRM_KEYID || DRM_KEY || /\.mpd/i.test(streamSource)); }
+function showDrmBadge(){
+  const b = document.getElementById('drmBadge');
+  if(!b) return;
+  if(isDRM()){ b.classList.add('show'); b.textContent = (DRM_TYPE ? DRM_TYPE.toUpperCase() : 'DRM'); }
+  else b.classList.remove('show');
+}
+
+function getDrmConfig(){
+  const cfg = {};
+  if(DRM_KEYID && DRM_KEY){
+    const ck = {};
+    ck[hexToB64Url(DRM_KEYID)] = hexToB64Url(DRM_KEY);
+    cfg.clearKeys = ck;
+  }
+  if(DRM_LICENSE && DRM_TYPE !== 'clearkey'){
+    const servers = {};
+    if(DRM_TYPE === 'fairplay') servers['com.apple.fps'] = DRM_LICENSE;
+    else if(DRM_TYPE === 'playready') servers['com.microsoft.playready'] = DRM_LICENSE;
+    else servers['com.widevine.alpha'] = DRM_LICENSE;
+    cfg.servers = servers;
+  }
+  return cfg;
+}
+
+const WATER_ON = (urlParams.get('water') || '1') !== '0';
+const WATER_TEXT = cleanParam(urlParams.get('waterText') || 'BDTVLIVE');
+const wmEl = document.getElementById('watermark');
+if(wmEl && WATER_ON){ wmEl.textContent = WATER_TEXT; wmEl.classList.add('show'); }
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const PROXY_FIRST = ['toffee','jago','ayna','tapmad','t-sports','tsports','bongo','chorki'];
+const isToffee = PROXY_FIRST.includes(srcParam.toLowerCase()) || PROXY_FIRST.some(n => streamSource.toLowerCase().includes(n));
+
+let currentName = '';
+let currentGroup = '';
+try{
+  if(chNameParam){
+    currentName = chNameParam;
+    document.getElementById('chName').textContent = chNameParam;
+    document.getElementById('chName2').textContent = chNameParam;
+    document.title = chNameParam + ' - BDTVLIVE';
+  }
+}catch(e){}
+try{ if(groupParam) currentGroup = groupParam; }catch(e){}
+showDrmBadge();
+
+const loaderEl = document.getElementById('loader');
+const wrapper = document.getElementById('player-wrapper');
+const playBtn = document.getElementById('playBtn');
+const fsBtn = document.getElementById('fsBtn');
+const muteBtnEl = document.getElementById('muteBtn');
+
+function getStatusEl(){ return document.getElementById('status-line'); }
+function setStatusText(txt){ const el = getStatusEl(); if(el) el.textContent = txt; }
+
+let failoverSec = 0;
+let failoverTimer = null;
+let prerollActive = false;
+let prerollTimerId = null;
+let pendingStreamCallback = null;
+let playbackStartedForCurrent = false;
+let manualServerLocked = false;
+let matchServerList = [];
+let currentServerIdx = -1;
+
+function showLoader(){ loaderEl.classList.remove('hide-now'); }
+function hideLoader(){ loaderEl.classList.add('hide-now'); }
+function showState(html){ loaderEl.innerHTML = html; showLoader(); }
+function brandBlock(){ return '<div class="brand-name"><b>BDTV</b> <i>LIVE</i></div>'; }
+
+function clearPrerollTimer(){
+  if(prerollTimerId){ clearInterval(prerollTimerId); prerollTimerId = null; }
+  prerollActive = false;
+  const adBox = document.getElementById('prerollAd');
+  if(adBox) adBox.classList.remove('show');
+  const holder = document.getElementById('adSlotHolder');
+  if(holder) holder.innerHTML = '';
+}
+
+function finishPrerollAndPlay(){
+  const cb = pendingStreamCallback;
+  pendingStreamCallback = null;
+  clearPrerollTimer();
+  if(typeof cb === 'function') cb();
+}
+
+function runNonSkippablePreroll(onComplete){
+  clearPrerollTimer();
+  pendingStreamCallback = onComplete;
+
+  const adCfg = getPrerollSettings();
+  if(!adCfg.enabled){
+    finishPrerollAndPlay();
+    return;
+  }
+
+  const adBox = document.getElementById('prerollAd');
+  const timerEl = document.getElementById('prerollTimer');
+  const lockTextEl = document.getElementById('prerollLockText');
+  const barEl = document.getElementById('prerollBar');
+  const tagEl = document.getElementById('adStatusTag');
+  const holder = document.getElementById('adSlotHolder');
+
+  if(!adBox || !timerEl){ finishPrerollAndPlay(); return; }
+
+  let left = adCfg.duration;
+  prerollActive = true;
+  hideLoader();
+  adBox.classList.add('show');
+  if(tagEl) tagEl.textContent = 'SPONSOR ADS';
+  timerEl.textContent = left + 's';
+  if(lockTextEl) lockTextEl.textContent = `Channel in ${left}s`;
+  if(barEl) barEl.style.width = '100%';
+
+  const beginCountdown = () => {
+    if(!prerollActive || prerollTimerId) return;
+    prerollTimerId = setInterval(() => {
+      left--;
+      const safeLeft = Math.max(0, left);
+      timerEl.textContent = safeLeft + 's';
+      if(lockTextEl) lockTextEl.textContent = safeLeft > 0 ? `Channel in ${safeLeft}s` : 'Starting Channel...';
+      if(barEl) barEl.style.width = `${Math.max(0, (safeLeft / adCfg.duration) * 100)}%`;
+
+      if(left <= 0){
+        finishPrerollAndPlay();
+      }
+    }, 1000);
+  };
+
+  mountSponsorPrerollAd(holder, beginCountdown);
+}
+
+function clearFailoverTimer(){
+  if(failoverTimer){ clearInterval(failoverTimer); failoverTimer = null; }
+  failoverSec = 0;
+}
+
+function getNextServerIndex(){
+  if(!matchServerList || !matchServerList.length) return -1;
+  if(currentServerIdx < 0) return matchServerList.length > 1 ? 1 : -1;
+  return (currentServerIdx + 1 < matchServerList.length) ? (currentServerIdx + 1) : -1;
+}
+
+function updateFailoverUI(){
+  const nextIdx = getNextServerIndex();
+  const nextItem = nextIdx >= 0 ? matchServerList[nextIdx] : null;
+  if(failoverSec > 0 && nextItem){
+    setStatusText(`SERVER SLOW/OFFLINE • SWITCHING TO ${nextItem.serverLabel.toUpperCase()} IN ${failoverSec}S`);
+  }
+  const subs = document.querySelectorAll('#suggestGrid.server-mode .srv-sub');
+  subs.forEach((el, i) => {
+    if(i === currentServerIdx) el.textContent = playbackStartedForCurrent ? 'Playing Now' : 'Connecting...';
+    else if(i === nextIdx && failoverSec > 0 && !manualServerLocked) el.textContent = `Switch in ${failoverSec}s...`;
+    else el.textContent = manualServerLocked ? 'Manual Selected' : 'Backup Ready';
+  });
+}
+
+function switchToServerIndex(idx, isManual){
+  if(!matchServerList || idx < 0 || idx >= matchServerList.length) return;
+  const item = matchServerList[idx];
+  if(!item || !item.url) return;
+  if(isManual) manualServerLocked = true;
+  clearFailoverTimer();
+  playbackStartedForCurrent = false;
+  currentServerIdx = idx;
+  streamSource = item.url;
+  DRM_TYPE = String(item.drm || '').toLowerCase();
+  DRM_LICENSE = String(item.license || '');
+  DRM_KEYID = String(item.keyId || '');
+  DRM_KEY = String(item.key || '');
+  DRM_TOKEN = String(item.token || '');
+  DRM_HEADERS_RAW = String(item.headers || '');
+  DRM_HEADERS = parseHeadersParam(DRM_HEADERS_RAW);
+  if(DRM_KEYID && DRM_KEYID.indexOf(':') !== -1 && !DRM_KEY){
+    const _p = DRM_KEYID.split(':'); DRM_KEYID = _p[0]; DRM_KEY = _p[1];
+  }
+  if(DRM_KEYID && DRM_KEY){ DRM_TYPE = 'clearkey'; DRM_LICENSE = ''; }
+  showDrmBadge();
+  const subEl = document.getElementById('chSub');
+  if(subEl) subEl.innerHTML = `● <b>${item.serverLabel}</b> • HD Live`;
+  renderMatchServersInSuggest(document.getElementById('suggestGrid'));
+  initStreamEngine();
+}
+
+function start25sFailoverCountdown(){
+  clearFailoverTimer();
+  if(playbackStartedForCurrent || manualServerLocked || prerollActive) return;
+  const nextIdx = getNextServerIndex();
+  if(nextIdx < 0) return;
+
+  failoverSec = FAILOVER_SEC;
+  updateFailoverUI();
+  failoverTimer = setInterval(() => {
+    if(playbackStartedForCurrent || manualServerLocked || prerollActive){
+      clearFailoverTimer();
+      return;
+    }
+    failoverSec--;
+    if(failoverSec > 0){
+      updateFailoverUI();
+    }else{
+      clearFailoverTimer();
+      switchToServerIndex(nextIdx, false);
+    }
+  }, 1000);
+}
+
+let wakeLock = null, wakeLockWanted = false;
+async function requestWakeLock(){
+  wakeLockWanted = true;
+  if(!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+  try{ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }catch(e){}
+}
+async function releaseWakeLock(){
+  wakeLockWanted = false;
+  if(wakeLock){ try{ await wakeLock.release(); }catch(e){} wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && wakeLockWanted) requestWakeLock(); });
+
+let hideCtrlTimer = null;
+function scheduleAutoHideControls(){
+  clearTimeout(hideCtrlTimer);
+  hideCtrlTimer = setTimeout(() => {
+    wrapper.classList.remove('show-controls');
+    const m = document.getElementById('qualityMenu');
+    if(m) m.classList.remove('show');
+  }, getControlsAutoHideMs());
+}
+
+function showControls(){
+  if(prerollActive) return;
+  wrapper.classList.add('show-controls');
+  scheduleAutoHideControls();
+}
+
+function toggleSingleTapControls(){
+  if(prerollActive) return;
+  const m = document.getElementById('qualityMenu');
+  if(wrapper.classList.contains('show-controls')){
+    clearTimeout(hideCtrlTimer);
+    wrapper.classList.remove('show-controls');
+    if(m) m.classList.remove('show');
+  }else{
+    showControls();
+  }
+}
+
+function getVideoEl(){ return document.querySelector('#player video'); }
+async function toggleFullscreen(){
+  const v = getVideoEl(); if(!v) return;
+  if(document.fullscreenElement){ try{ await document.exitFullscreen(); }catch(e){} }
+  else{ try{ if(wrapper.requestFullscreen) await wrapper.requestFullscreen(); }catch(e){} }
+}
+wrapper.addEventListener('click', e => {
+  if(prerollActive || e.target.closest('button') || e.target.closest('input') || e.target.closest('#qualityMenu')) return;
+  toggleSingleTapControls();
+});
+wrapper.addEventListener('dblclick', e => {
+  if(prerollActive || e.target.closest('button') || e.target.closest('input') || e.target.closest('#qualityMenu')) return;
+  toggleFullscreen();
+});
+
+function makeProxyUrl(original, idx = 0){
+  if(!original) return original;
+  if(PROXIES.some(p => original.startsWith(p))) return original;
+  return PROXIES[idx] + encodeURIComponent(original);
+}
+
+let selectedQuality = -1, availableHeights = [];
+try{ const sq = parseInt(localStorage.getItem('bdtvlive_quality') || '-1', 10); if(!isNaN(sq)) selectedQuality = sq; }catch(e){}
+
+function renderQualityList(){
+  const list = document.getElementById('qList'); if(!list) return;
+  list.innerHTML = '';
+  function makeBtn(label, val){
+    const b = document.createElement('button');
+    const s1 = document.createElement('span'); s1.className = 'q-main'; s1.textContent = label;
+    const tick = document.createElement('span'); tick.textContent = '✓';
+    b.append(s1, tick);
+    if(selectedQuality === val) b.classList.add('sel');
+    b.addEventListener('click', e => { e.stopPropagation(); setQuality(val); document.getElementById('qualityMenu').classList.remove('show'); showControls(); });
+    list.appendChild(b);
+  }
+  makeBtn('Quality Auto', -1);
+  if(availableHeights.length === 0) makeBtn('Quality 240p', 240);
+  else availableHeights.forEach(h => makeBtn('Quality ' + h + 'p', h));
+  const badge = document.getElementById('lowBadge');
+  if(badge) badge.style.display = (selectedQuality !== -1 && selectedQuality <= 360) ? 'inline-block' : 'none';
+}
+function setQuality(val){
+  selectedQuality = val;
+  try{ localStorage.setItem('bdtvlive_quality', String(val)); }catch(e){}
+  applyQualityToPlayer();
+  renderQualityList();
+}
+function applyQualityToPlayer(){
+  if(window._hls){
+    try{
+      if(selectedQuality === -1){ window._hls.autoLevelCapping = -1; window._hls.currentLevel = -1; }
+      else{
+        let idx = -1, best = 99999;
+        for(let i = 0; i < window._hls.levels.length; i++){
+          const h = window._hls.levels[i].height || 0, d = Math.abs(h - selectedQuality);
+          if(d < best){ best = d; idx = i; }
+        }
+        if(idx >= 0){ window._hls.autoLevelCapping = idx; window._hls.currentLevel = idx; }
+      }
+    }catch(e){}
+  }
+  if(window._shaka){
+    try{
+      if(selectedQuality === -1) window._shaka.configure({ abr:{ enabled:true } });
+      else{
+        const tracks = window._shaka.getVariantTracks();
+        const match = tracks.find(t => t.height === selectedQuality) || tracks[0];
+        if(match) window._shaka.selectVariantTrack(match, true);
+      }
+    }catch(e){}
+  }
+}
+document.getElementById('settingsBtn').addEventListener('click', e => { e.stopPropagation(); document.getElementById('qualityMenu').classList.toggle('show'); showControls(); });
+document.addEventListener('click', e => { if(!e.target.closest('#qualityMenu') && !e.target.closest('#settingsBtn')) document.getElementById('qualityMenu').classList.remove('show'); });
+renderQualityList();
+
+function getCategory(name, group){
+  const t = (String(name || '') + ' ' + String(group || '')).toLowerCase();
+  if(/sport|cricket|football|t sports|star sports|sony sports|willow|ptv sports/.test(t)) return 'sports';
+  if(/news|somoy|jamuna|dbc|independent|atn news|channel 24|ekattor|ndtv/.test(t)) return 'news';
+  if(/movie|cinema|film/.test(t)) return 'movies';
+  if(/kid|cartoon|disney|pogo|nick/.test(t)) return 'kids';
+  if(/music|mtv|9xm/.test(t)) return 'music';
+  if(/bangla|btv|channel i|ntv|maasranga|gazi|jalsha|zee bangla/.test(t)) return 'bangla';
+  if(/star|sony|zee|colors|entertainment/.test(t)) return 'entertainment';
+  return 'general';
+}
+function shuffle(arr){ for(let i = arr.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function parseM3U(text, srcUrl){
+  const lines = text.split(/\r?\n/), out = []; let cur = null;
+  for(let i = 0; i < lines.length; i++){
+    const line = lines[i].trim();
+    if(line.startsWith('#EXTINF')){
+      const nm = line.split(',').pop().trim();
+      const lm = line.match(/tvg-logo=["']([^"']+)["']/);
+      const gm = line.match(/group-title=["']([^"']+)["']/);
+      cur = { name:nm, logo:lm?lm[1]:'', group:gm?gm[1]:'General', src:/tapmad/i.test(srcUrl)?'Tapmad':/ayna/i.test(srcUrl)?'AynaOTT':/jago/i.test(srcUrl)?'JagoBD':'Bangladesh' };
+    }else if(/^https?:\/\//i.test(line) && cur){
+      cur.url = line; if(cur.name && cur.url) out.push(cur); cur = null;
+    }
+    if(out.length > 400) break;
+  }
+  return out;
+}
+
+function getSavedSportsMatch(){
+  try{
+    const raw = localStorage.getItem('bdtvlive_sports_match');
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(!obj || typeof obj !== 'object') return null;
+    if(obj.savedAt && (Date.now() - obj.savedAt) > 21600000) return null;
+    const isSportsCtx = (srcParam.toLowerCase() === 'live sports') || (currentName && obj.name && currentName.toLowerCase().trim() === String(obj.name).toLowerCase().trim());
+    return isSportsCtx ? obj : null;
+  }catch(e){ return null; }
+}
+
+function getMatchStreamsList(matchObj){
+  const out = [], seen = new Set();
+  if(matchObj && Array.isArray(matchObj.streams)){
+    matchObj.streams.forEach(s => {
+      if(!s) return;
+      const u = String(s.stream_url || s.url || s.src || '').trim();
+      if(!u || seen.has(u)) return;
+      seen.add(u);
+      const idx = out.length;
+      out.push({
+        serverLabel:'Server ' + (idx + 1),
+        url:u, drm:s.drm||matchObj.drm||'', license:s.license||matchObj.license||'',
+        keyId:s.keyId||s.kid||matchObj.keyId||matchObj.kid||'', key:s.key||s.k||matchObj.key||matchObj.k||'',
+        token:s.token||matchObj.token||'', headers:s.headers||matchObj.headers||''
+      });
+    });
+  }
+  if(!out.length && streamSource){
+    out.push({ serverLabel:'Server 1', url:streamSource, drm:DRM_TYPE||'', license:DRM_LICENSE||'', keyId:DRM_KEYID||'', key:DRM_KEY||'', token:DRM_TOKEN||'', headers:DRM_HEADERS_RAW||'' });
+  }
+  return out;
+}
+
+function renderMatchServersInSuggest(grid){
+  const titleEl = document.getElementById('suggestTitle');
+  if(titleEl) titleEl.textContent = 'Match Servers';
+  if(!grid) return;
+  grid.classList.add('server-mode');
+  grid.innerHTML = '';
+  const nextIdx = getNextServerIndex();
+  matchServerList.forEach((item, idx) => {
+    const isActive = (idx === currentServerIdx) || (item.url === streamSource);
+    const card = document.createElement('div');
+    card.className = 'srv-card' + (isActive ? ' active' : '');
+    const meta = document.createElement('div'); meta.className = 'srv-meta';
+    const top = document.createElement('div'); top.className = 'srv-top';
+    const dot = document.createElement('span'); dot.className = 'srv-dot';
+    const t = document.createElement('div'); t.className = 'srv-title'; t.textContent = item.serverLabel;
+    top.append(dot, t);
+    const sub = document.createElement('div'); sub.className = 'srv-sub';
+    if(isActive) sub.textContent = playbackStartedForCurrent ? 'Playing Now' : 'Connecting...';
+    else if(idx === nextIdx && failoverSec > 0 && !manualServerLocked) sub.textContent = `Switch in ${failoverSec}s...`;
+    else sub.textContent = manualServerLocked ? 'Manual Selected' : 'Backup Ready';
+    meta.append(top, sub);
+    const badge = document.createElement('div'); badge.className = 'srv-badge'; badge.textContent = isActive ? '●' : '▶';
+    card.append(meta, badge);
+    card.addEventListener('click', () => switchToServerIndex(idx, true));
+    grid.appendChild(card);
+  });
+}
+
+function renderSuggestList(list, myCat, grid){
+  if(!grid) return;
+  grid.classList.remove('server-mode');
+  const same = list.filter(c => getCategory(c.name, c.group) === myCat && c.url !== streamSource);
+  const pool = same.length >= 6 ? same : list.filter(c => c.url !== streamSource);
+  const picks = shuffle(pool.slice()).slice(0, 20);
+  grid.innerHTML = '';
+  picks.forEach((c, idx) => {
+    const card = document.createElement('div');
+    card.className = 'sug-card' + (c.url === streamSource ? ' active' : '');
+    const lw = document.createElement('div'); lw.className = 'sug-logo-wrap';
+    const img = document.createElement('img'); img.src = c.logo || DEFAULT_LOGO; img.onerror = function(){ this.onerror = null; this.src = DEFAULT_LOGO; };
+    lw.appendChild(img);
+    const tx = document.createElement('div'); tx.className = 'sug-txt';
+    const p = document.createElement('p'); p.textContent = c.name;
+    const sm = document.createElement('small'); sm.textContent = c.group || c.src || 'LIVE TV';
+    tx.append(p, sm);
+    const pl = document.createElement('div'); pl.className = 'sug-play'; pl.textContent = '▶';
+    card.append(lw, tx, pl);
+    card.addEventListener('click', () => {
+      const p2 = new URLSearchParams({ url:c.url, name:c.name, src:c.src||'', group:c.group||'', from:getReturnPageUrl(), serial:String(idx+1), fs:'1', water:WATER_ON?'1':'0', waterText:WATER_TEXT||'BDTVLIVE' });
+      location.href = 'player.html?' + p2.toString();
+    });
+    grid.appendChild(card);
+  });
+}
+
+async function loadSuggestions(){
+  const grid = document.getElementById('suggestGrid');
+  const savedMatch = getSavedSportsMatch();
+  if(savedMatch){
+    matchServerList = getMatchStreamsList(savedMatch);
+    if(currentServerIdx === -1 && matchServerList.length){
+      const foundIdx = matchServerList.findIndex(x => x.url === streamSource);
+      currentServerIdx = foundIdx >= 0 ? foundIdx : 0;
+      const subEl = document.getElementById('chSub');
+      if(subEl && matchServerList[currentServerIdx]) subEl.innerHTML = `● <b>${matchServerList[currentServerIdx].serverLabel}</b> • HD Live`;
+    }
+    renderMatchServersInSuggest(grid);
+    return;
+  }
+  matchServerList = [];
+  if(grid) grid.classList.remove('server-mode');
+  const myCat = getCategory(currentName, currentGroup);
+  const titleEl = document.getElementById('suggestTitle');
+  if(titleEl){
+    const map = { sports:'Sports', news:'News', movies:'Movies', kids:'Kids', music:'Music', bangla:'Bangla', entertainment:'Entertainment' };
+    titleEl.textContent = 'More ' + (map[myCat] || 'Channels');
+  }
+  try{
+    let cached = null;
+    try{ cached = JSON.parse(localStorage.getItem('bdtvlive_suggest_cache') || 'null'); }catch(e){}
+    if(cached && cached.t && (Date.now() - cached.t) < 3600000 && cached.list && cached.list.length){
+      renderSuggestList(cached.list, myCat, grid);
+    }
+  }catch(e){}
+}
+
+function enableSound(v){
+  if(!v) return;
+  try{ v.muted = false; v.defaultMuted = false; v.volume = 1.0; if(typeof v.removeAttribute === 'function') v.removeAttribute('muted'); }catch(e){}
+  updateMuteUI(v);
+}
+function updateMuteUI(v){
+  const m = v ? v.muted : false;
+  const l1 = document.getElementById('muteLine1'), l2 = document.getElementById('muteLine2'), wv = document.getElementById('muteWave');
+  if(l1) l1.style.display = m ? 'block' : 'none';
+  if(l2) l2.style.display = m ? 'block' : 'none';
+  if(wv) wv.style.display = m ? 'none' : 'block';
+}
+function updatePlayUI(v){ if(playBtn) playBtn.textContent = (v && !v.paused) ? '❚❚' : '▶'; }
+
+function markPlaybackActive(v){
+  if(prerollActive){ try{ v.pause(); }catch(e){} return; }
+  playbackStartedForCurrent = true;
+  clearFailoverTimer();
+  const grid = document.getElementById('suggestGrid');
+  if(matchServerList.length > 0) renderMatchServersInSuggest(grid);
+  hideLoader();
+  updatePlayUI(v);
+  updateMuteUI(v);
+  showControls();
+  requestWakeLock();
+}
+
+function bindVideoEvents(v){
+  v.addEventListener('playing', () => {
+    if(prerollActive){ try{ v.pause(); }catch(e){} return; }
+    enableSound(v);
+    markPlaybackActive(v);
+  });
+  v.addEventListener('timeupdate', () => {
+    if(prerollActive){ try{ v.pause(); }catch(e){} return; }
+    if(v.currentTime > 0.1) markPlaybackActive(v);
+    const seek = document.getElementById('seek');
+    if(seek && isFinite(v.duration) && v.duration > 0) seek.value = String(Math.floor((v.currentTime / v.duration) * 100));
+  });
+  v.addEventListener('canplay', () => { if(!prerollActive){ hideLoader(); showControls(); } });
+  v.addEventListener('waiting', () => {
+    if(!prerollActive && !playbackStartedForCurrent && failoverSec <= 0){ setStatusText('BUFFERING'); showLoader(); }
+  });
+  v.addEventListener('pause', () => {
+    updatePlayUI(v);
+    clearTimeout(hideCtrlTimer);
+    wrapper.classList.add('show-controls');
+    releaseWakeLock();
+  });
+  v.addEventListener('volumechange', () => updateMuteUI(v));
+  v.addEventListener('error', () => {
+    if(!prerollActive && !playbackStartedForCurrent && !manualServerLocked && getNextServerIndex() >= 0){
+      start25sFailoverCountdown();
+    }
+  });
+}
+
+function tryAutoPlay(v){
+  if(prerollActive) return;
+  showControls();
+  enableSound(v);
+  v.play().then(() => {
+    enableSound(v);
+    markPlaybackActive(v);
+  }).catch(() => {
+    v.muted = true;
+    updateMuteUI(v);
+    v.play().then(() => {
+      markPlaybackActive(v);
+      const unlockSound = () => {
+        enableSound(v);
+        if(v.paused) v.play().catch(()=>{});
+        document.removeEventListener('touchstart', unlockSound);
+        document.removeEventListener('click', unlockSound);
+      };
+      document.addEventListener('touchstart', unlockSound, { once:true, passive:true });
+      document.addEventListener('click', unlockSound, { once:true });
+    }).catch(() => {
+      updatePlayUI(v);
+      updateMuteUI(v);
+      showControls();
+    });
+  });
+}
+
+function destroyExistingInstances(){
+  if(window._hls){ try{ window._hls.destroy(); }catch(e){} window._hls = null; }
+  if(window._shaka){ try{ window._shaka.destroy(); }catch(e){} window._shaka = null; }
+}
+
+async function initStreamEngine(){
+  destroyExistingInstances();
+  playbackStartedForCurrent = false;
+  if(!streamSource){
+    showState(`<div class="state-content">${brandBlock()}<div class="glyph">⚠</div><p class="title">No stream URL provided</p><button class="retry-btn" onclick="location.reload()">Retry ↻</button></div>`);
+    return;
+  }
+  showLoader();
+  setStatusText('CONNECTING STREAM...');
+
+  if(!manualServerLocked && getNextServerIndex() >= 0){
+    start25sFailoverCountdown();
+  }
+
+  const container = document.getElementById('player');
+  container.innerHTML = '';
+  const video = document.createElement('video');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.setAttribute('x-webkit-airplay', 'allow');
+  video.playsInline = true;
+  video.muted = false;
+  video.volume = 1.0;
+  video.autoplay = true;
+  container.appendChild(video);
+  bindVideoEvents(video);
+  updateMuteUI(video);
+
+  const useShaka = isDRM() || /\.mpd(\?|$)/i.test(streamSource);
+  if(useShaka && window.shaka){
+    try{
+      shaka.polyfill.installAll();
+      if(shaka.Player.isBrowserSupported()){
+        const player = new shaka.Player();
+        await player.attach(video);
+        window._shaka = player;
+        const drmCfg = getDrmConfig();
+        if(Object.keys(drmCfg).length) player.configure({ drm:drmCfg });
+        if(DRM_TOKEN || Object.keys(DRM_HEADERS).length){
+          player.getNetworkingEngine().registerRequestFilter((type, request) => {
+            if(DRM_TOKEN) request.headers['Authorization'] = DRM_TOKEN.startsWith('Bearer') ? DRM_TOKEN : 'Bearer ' + DRM_TOKEN;
+            Object.keys(DRM_HEADERS).forEach(k => { request.headers[k] = DRM_HEADERS[k]; });
+          });
+        }
+        player.addEventListener('trackschanged', () => {
+          const tracks = player.getVariantTracks();
+          const hs = [...new Set(tracks.map(t => t.height).filter(Boolean))].sort((a, b) => b - a);
+          if(hs.length){ availableHeights = hs; renderQualityList(); applyQualityToPlayer(); }
+        });
+        await player.load(streamSource);
+        tryAutoPlay(video);
+        return;
+      }
+    }catch(e){
+      if(!manualServerLocked && getNextServerIndex() >= 0) return;
+    }
+  }
+
+  const playUrl = isToffee ? makeProxyUrl(streamSource, 0) : streamSource;
+  const preferNativeHls = IS_IOS || (!window.Hls || !Hls.isSupported());
+  if(!preferNativeHls && !/\.mp4(\?|$)/i.test(streamSource)){
+    let proxyIdx = isToffee ? 0 : -1;
+    const hls = new Hls({ enableWorker:true, lowLatencyMode:true, backBufferLength:30, manifestLoadingTimeOut:12000, fragLoadingTimeOut:15000 });
+    window._hls = hls;
+    hls.loadSource(playUrl);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      const hs = [...new Set(hls.levels.map(l => l.height).filter(Boolean))].sort((a, b) => b - a);
+      if(hs.length){ availableHeights = hs; renderQualityList(); applyQualityToPlayer(); }
+      tryAutoPlay(video);
+    });
+    hls.on(Hls.Events.ERROR, (ev, data) => {
+      if(data && data.fatal){
+        proxyIdx++;
+        if(proxyIdx < PROXIES.length){
+          hls.loadSource(makeProxyUrl(streamSource, proxyIdx));
+        }else{
+          try{ hls.destroy(); }catch(e){}
+          if(!manualServerLocked && getNextServerIndex() >= 0){
+            if(!failoverTimer) start25sFailoverCountdown();
+          }else{
+            showState(`<div class="state-content">${brandBlock()}<div class="glyph">⚠</div><p class="title">Stream failed to load</p><p class="sub">Try another server or reload</p><button class="retry-btn" onclick="location.reload()">Retry ↻</button></div>`);
+          }
+        }
+      }
+    });
+  }else{
+    video.src = playUrl;
+    video.load();
+    let nativeStarted = false;
+    const onNativeReady = () => { if(nativeStarted) return; nativeStarted = true; tryAutoPlay(video); };
+    video.addEventListener('loadedmetadata', onNativeReady);
+    video.addEventListener('canplay', onNativeReady);
+    video.addEventListener('error', () => {
+      if(!manualServerLocked && getNextServerIndex() >= 0){
+        if(!failoverTimer) start25sFailoverCountdown();
+      }else{
+        showState(`<div class="state-content">${brandBlock()}<div class="glyph">⚠</div><p class="title">Playback error or stream blocked</p><button class="retry-btn" onclick="location.reload()">Retry ↻</button></div>`);
+      }
+    });
+  }
+
+  setTimeout(() => {
+    if(!playbackStartedForCurrent && !prerollActive && document.querySelector('#player video')){
+      tryAutoPlay(document.querySelector('#player video'));
+    }
+  }, 2500);
+}
+
+function startPlayer(){
+  destroyExistingInstances();
+  clearFailoverTimer();
+  if(!streamSource){
+    showState(`<div class="state-content">${brandBlock()}<div class="glyph">⚠</div><p class="title">No stream URL provided</p><button class="retry-btn" onclick="location.reload()">Retry ↻</button></div>`);
+    return;
+  }
+  showLoader();
+  setStatusText('LOADING...');
+  runNonSkippablePreroll(() => {
+    initStreamEngine();
+  });
+}
+
+playBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if(prerollActive) return;
+  const v = getVideoEl(); if(!v) return;
+  if(v.paused){ enableSound(v); v.play().catch(()=>{}); } else v.pause();
+  showControls();
+});
+muteBtnEl.addEventListener('click', e => {
+  e.stopPropagation();
+  const v = getVideoEl(); if(!v) return;
+  v.muted = !v.muted;
+  if(!v.muted) v.volume = 1.0;
+  updateMuteUI(v);
+  showControls();
+});
+fsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); showControls(); });
+document.getElementById('seek').addEventListener('input', e => {
+  if(prerollActive) return;
+  const v = getVideoEl();
+  if(v && isFinite(v.duration) && v.duration > 0) v.currentTime = (parseFloat(e.target.value) / 100) * v.duration;
+  showControls();
+});
+
+loadSuggestions();
+startPlayer();
+</script>
+</body>
+</html>
